@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PRODUMIX | SGQ Digital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* Animações e Scroll */
+    .fade-in { animation: fadeIn 0.3s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .menu-item {
+      display: flex; align-items: center; gap: 0.75rem;
+      width: 100%; text-align: left; padding: 0.75rem 1rem;
+      border-radius: 0.5rem; transition: all 0.2s;
+      color: #94a3b8;
+    }
+    .menu-item:hover, .menu-item.active {
+      background-color: #1e293b; color: #fff;
+    }
+    
+    .btn-toggle { transition: all 0.2s; }
+    .btn-toggle:active { transform: scale(0.95); }
+  </style>
+</head>
+
+<body class="bg-slate-50 h-screen flex overflow-hidden font-sans text-slate-800">
+
+  <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-20 hidden xl:hidden transition-opacity opacity-0"></div>
+
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-72 bg-slate-900 text-white flex flex-col shadow-xl transition-transform duration-300 -translate-x-full xl:translate-x-0 xl:static">
+    <div class="h-20 flex items-center px-6 border-b border-slate-800 justify-between">
+      <button onclick="toggleSidebar()" class="xl:hidden text-slate-400 hover:text-white">
+        <i class="ph ph-x text-xl"></i>
+      </button>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-900/50">P</div>
+        <div>
+            <h1 class="font-bold text-lg tracking-wide">PRODUMIX</h1>
+            <p class="text-[10px] text-slate-400 uppercase tracking-widest">Qualidade Digital</p>
+        </div>
+      </div>
+      <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white">
+        <i class="ph ph-x text-xl"></i>
+      </button>
+    </div>
+
+    <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+      <button class="menu-item active" onclick="showPage('dashboard', this); toggleSidebar()">
+        <i class="ph ph-squares-four text-xl"></i> Dashboard
+      </button>
+      <button class="menu-item" onclick="showPage('pacs', this); toggleSidebar()">
+        <i class="ph ph-clipboard-text text-xl"></i> Executar PACs
+      </button>
+      <button class="menu-item" onclick="showPage('planilhas', this); toggleSidebar()">
+        <i class="ph ph-table text-xl"></i> Histórico & Auditoria
+      </button>
+      <button class="menu-item" onclick="showPage('relatorios', this); toggleSidebar()">
+        <i class="ph ph-chart-line-up text-xl"></i> Indicadores
+      </button>
+      <a href="usuarios.html" class="menu-item hover:bg-slate-800 hover:text-white transition group flex items-center gap-3 px-4 py-3 rounded-lg">
+        <i class="ph ph-users text-xl group-hover:text-blue-400 transition"></i> Gestão de Usuários
+      </a>
+    </nav>
+
+    <div class="p-4 border-t border-slate-800 bg-slate-950/50">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-cyan-400 flex items-center justify-center text-white font-bold">MS</div>
+        <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-white truncate">Mônica</p>
+            <p class="text-xs text-slate-400 truncate">Controle de Qualidade</p>
+        </div>
+        <a href="login.html" class="text-slate-400 hover:text-red-400 transition"><i class="ph ph-sign-out text-xl"></i></a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex-1 flex flex-col relative overflow-hidden w-full">
+
+    <header class="h-20 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-4 md:px-8 sticky top-0 z-10">
+      <div class="flex items-center gap-4">
+          <button onclick="toggleSidebar()" class="xl:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg transition">
+            <i class="ph ph-list text-2xl"></i>
+          </button>
+          
+          <div>
+            <h2 id="page-title" class="text-xl md:text-2xl font-bold text-slate-800">Visão Geral</h2>
+            <p id="current-date" class="text-xs text-slate-500 mt-1 capitalize hidden md:block"></p>
+          </div>
+      </div>
+      
+      <div class="flex items-center gap-2 md:gap-4">
+        <button class="p-2 text-slate-400 hover:text-blue-600 transition relative">
+            <i class="ph ph-bell text-2xl"></i>
+            <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+        </button>
+        <button class="bg-blue-600 hover:bg-blue-700 text-white px-3 md:px-4 py-2 rounded-lg shadow-lg shadow-blue-200 text-xs md:text-sm font-medium flex items-center gap-2 transition whitespace-nowrap">
+            <i class="ph ph-plus"></i> <span class="hidden md:inline">Nova Auditoria</span><span class="md:hidden">Audit</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth bg-slate-50/50">
+
+      <section id="dashboard" class="page fade-in space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">PACs Realizados</p>
+                        <h3 class="text-3xl font-bold text-slate-800 mt-2">142</h3>
+                    </div>
+                    <span class="p-2 bg-green-50 text-green-600 rounded-lg"><i class="ph ph-check-circle text-2xl"></i></span>
+                </div>
+                <div class="mt-4 flex items-center gap-2 text-xs text-green-600 font-medium bg-green-50 w-fit px-2 py-1 rounded">
+                    <i class="ph ph-trend-up"></i> +12%
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Aderência</p>
+                        <h3 class="text-3xl font-bold text-slate-800 mt-2">98.5%</h3>
+                    </div>
+                    <span class="p-2 bg-blue-50 text-blue-600 rounded-lg"><i class="ph ph-chart-pie-slice text-2xl"></i></span>
+                </div>
+                 <div class="mt-4 w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                    <div class="bg-blue-500 h-full rounded-full" style="width: 98.5%"></div>
+                 </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">NCs Abertas</p>
+                        <h3 class="text-3xl font-bold text-red-600 mt-2">3</h3>
+                    </div>
+                    <span class="p-2 bg-red-50 text-red-600 rounded-lg"><i class="ph ph-warning-circle text-2xl"></i></span>
+                </div>
+                <p class="text-xs text-slate-500 mt-4">2 Críticas, 1 Leve</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Próx. Auditoria</p>
+                        <h3 class="text-xl font-bold text-slate-800 mt-2">15/Jan</h3>
+                    </div>
+                    <span class="p-2 bg-purple-50 text-purple-600 rounded-lg"><i class="ph ph-calendar-check text-2xl"></i></span>
+                </div>
+                <p class="text-xs text-slate-500 mt-4">MAPA - Externa</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-bold text-slate-800">Conformidade Semanal</h3>
+                    <button class="text-slate-400 hover:text-blue-600"><i class="ph ph-dots-three-outline-vertical text-xl"></i></button>
+                </div>
+                <div class="h-64">
+                    <canvas id="complianceChart"></canvas>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                <h3 class="font-bold text-slate-800 mb-6">Status dos PACs</h3>
+                <div class="h-48 flex justify-center">
+                    <canvas id="pacsChart"></canvas>
+                </div>
+                <div class="mt-6 space-y-3">
+                    <div class="flex justify-between text-sm">
+                        <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> Conformes</span>
+                        <span class="font-bold">85%</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-400"></span> Justificados</span>
+                        <span class="font-bold">10%</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-red-500"></span> Não Conf.</span>
+                        <span class="font-bold">5%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="font-bold text-slate-800">Registros Recentes</h3>
+                <button class="text-sm text-blue-600 font-medium hover:underline">Ver todos</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 text-slate-500 uppercase text-xs">
+                        <tr>
+                            <th class="px-6 py-4 font-semibold whitespace-nowrap">PAC / Documento</th>
+                            <th class="px-6 py-4 font-semibold whitespace-nowrap">Responsável</th>
+                            <th class="px-6 py-4 font-semibold whitespace-nowrap">Data</th>
+                            <th class="px-6 py-4 font-semibold text-center whitespace-nowrap">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <tr class="hover:bg-slate-50/50 transition">
+                            <td class="px-6 py-4">
+                                <p class="font-bold text-slate-700">Recepção de MP</p>
+                                <p class="text-xs text-slate-400">NF 45992 - Milho</p>
+                            </td>
+                            <td class="px-6 py-4 flex items-center gap-2 whitespace-nowrap">
+                                <div class="w-6 h-6 rounded-full bg-slate-200 text-[10px] flex items-center justify-center font-bold">JS</div> João Silva
+                            </td>
+                            <td class="px-6 py-4 text-slate-500 whitespace-nowrap">Hoje, 09:41</td>
+                            <td class="px-6 py-4 text-center"><span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold border border-green-200">Conforme</span></td>
+                        </tr>
+                        <tr class="hover:bg-slate-50/50 transition">
+                            <td class="px-6 py-4">
+                                <p class="font-bold text-slate-700">Limpeza Pré-Operacional</p>
+                                <p class="text-xs text-slate-400">Misturador 01</p>
+                            </td>
+                             <td class="px-6 py-4 flex items-center gap-2 whitespace-nowrap">
+                                <div class="w-6 h-6 rounded-full bg-slate-200 text-[10px] flex items-center justify-center font-bold">CL</div> Carlos Lima
+                            </td>
+                            <td class="px-6 py-4 text-slate-500 whitespace-nowrap">Ontem, 16:20</td>
+                            <td class="px-6 py-4 text-center"><span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold border border-red-200">Não Conforme</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+      </section>
+
+      <section id="pacs" class="page hidden space-y-6 fade-in">
+        <div class="bg-blue-600 rounded-2xl p-6 md:p-8 text-white shadow-lg shadow-blue-200 mb-8 flex justify-between items-center relative overflow-hidden">
+            <div class="relative z-10">
+                <h2 class="text-xl md:text-2xl font-bold mb-2">Programas de Autocontrole</h2>
+                <p class="text-blue-100 text-sm md:text-base">Selecione um programa para iniciar o preenchimento ou auditoria.</p>
+            </div>
+            <div class="absolute right-0 top-0 h-full w-1/3 bg-gradient-to-l from-white/10 to-transparent"></div>
+            <i class="ph ph-clipboard-text text-8xl absolute -right-4 -bottom-8 text-white/10"></i>
+        </div>
+
+        <div id="pac-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+      </section>
+
+      <section id="planilhas" class="page hidden fade-in">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 md:p-6">
+          <div class="flex items-center justify-between gap-3 mb-6">
+            <h3 class="font-bold text-lg text-slate-800">Histórico de Execuções</h3>
+            <span class="text-xs bg-slate-100 px-3 py-1 rounded-full text-slate-500 font-bold" id="planilhas-count">0</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase mb-1 block">PAC</label>
+              <div class="relative">
+                  <select id="f-pac" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-sm appearance-none focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option>Carregando...</option>
+                  </select>
+                  <i class="ph ph-caret-down absolute right-3 top-3 text-slate-400"></i>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase mb-1 block">Planilha</label>
+              <div class="relative">
+                  <select id="f-ac" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-sm appearance-none focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option>Carregando...</option>
+                  </select>
+                   <i class="ph ph-caret-down absolute right-3 top-3 text-slate-400"></i>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase mb-1 block">Mês/Ano</label>
+              <input id="f-mes" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ex: 01/2026" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase mb-1 block">Status</label>
+               <div class="relative">
+                  <select id="f-status" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-sm appearance-none focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="">Todos</option>
+                    <option value="Concluída">Concluída</option>
+                    <option value="Em andamento">Em andamento</option>
+                  </select>
+                   <i class="ph ph-caret-down absolute right-3 top-3 text-slate-400"></i>
+               </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-lg border border-slate-100">
+            <table class="min-w-full text-sm">
+              <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3 text-left whitespace-nowrap">Código PAC</th>
+                  <th class="px-4 py-3 text-left whitespace-nowrap">Documento</th>
+                  <th class="px-4 py-3 text-left whitespace-nowrap">Competência</th>
+                  <th class="px-4 py-3 text-left whitespace-nowrap">Data</th>
+                  <th class="px-4 py-3 text-left whitespace-nowrap">Responsável</th>
+                  <th class="px-4 py-3 text-center whitespace-nowrap">Status</th>
+                  <th class="px-4 py-3 text-center whitespace-nowrap">NCs</th>
+                  <th class="px-4 py-3 text-right"></th>
+                </tr>
+              </thead>
+              <tbody id="planilha-table" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="relatorios" class="page hidden fade-in">
+        <div class="flex flex-col items-center justify-center h-96 text-center px-4">
+            <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4 text-slate-400">
+                <i class="ph ph-chart-bar text-4xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-700">Módulo de Business Intelligence</h3>
+            <p class="text-slate-500 max-w-md mt-2">Esta funcionalidade permitirá cruzar dados de todos os PACs para gerar insights preditivos de qualidade.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 transition-all duration-300 p-4">
+    <div class="bg-white w-full max-w-6xl h-full md:h-[95vh] rounded-2xl shadow-2xl flex flex-col relative overflow-hidden animate-[fadeIn_0.3s_ease-out]">
+
+      <div class="px-6 py-4 md:px-8 md:py-5 border-b border-slate-100 flex justify-between items-center bg-white z-10">
+        <div>
+             <h3 id="modal-title" class="text-lg md:text-xl font-bold text-slate-800 line-clamp-1"></h3>
+             <p class="text-xs text-slate-400 uppercase tracking-wide mt-1">Modo de Auditoria / Execução</p>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition">
+          <i class="ph ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div id="modal-content" class="flex-1 overflow-y-auto px-4 py-6 md:px-8 md:py-8 bg-slate-50/50"></div>
+
+      <div class="px-6 py-4 md:px-8 md:py-5 border-t border-slate-100 bg-white flex flex-col md:flex-row justify-between items-center z-10 gap-4">
+        <div class="text-xs text-slate-400 flex items-center gap-2">
+            <i class="ph ph-lock-key"></i> <span class="hidden md:inline">Conexão Segura • Salvamento Automático</span><span class="md:hidden">Seguro • Auto-save</span>
+        </div>
+        <div class="flex gap-3 w-full md:w-auto">
+            <button onclick="closeModal()" class="flex-1 md:flex-none px-6 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 rounded-lg border border-slate-200 transition">
+            Cancelar
+            </button>
+            <button onclick="finalizarAuditoria()" class="flex-1 md:flex-none px-6 py-2.5 text-sm font-bold bg-green-600 hover:bg-green-700 text-white rounded-lg shadow-lg shadow-green-200 flex items-center justify-center gap-2 transition transform active:scale-95">
+            <i class="ph ph-check"></i> <span class="hidden md:inline">Finalizar & Assinar</span><span class="md:hidden">Assinar</span>
+            </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 left-5 md:left-auto bg-slate-800 text-white px-6 py-4 rounded-lg shadow-2xl flex items-center gap-3 transform translate-y-40 opacity-0 transition-all duration-500 z-[80]">
+    <div class="bg-green-500 rounded-full p-1">
+      <i class="ph ph-check text-white text-xs"></i>
+    </div>
+    <div>
+      <h4 class="font-bold text-sm">Sucesso!</h4>
+      <p class="text-xs text-slate-300">Auditoria salva e sincronizada.</p>
+    </div>
+  </div>
+
+  <script src="assets/js/data-mock.js"></script>
+  <script src="assets/js/modal.js"></script>
+  <script src="assets/js/pac-render.js"></script>
+  <script src="assets/js/app.js"></script>
+  
+  <script>
+    document.getElementById('current-date').innerText = new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    // Chart configs
+    const ctx1 = document.getElementById('complianceChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'line',
+        data: {
+            labels: ['Sem 01', 'Sem 02', 'Sem 03', 'Sem 04'],
+            datasets: [{
+                label: 'Conformidade (%)',
+                data: [92, 94, 91, 98.5],
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 6,
+                pointBackgroundColor: '#fff',
+                pointBorderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { min: 80, max: 100, grid: { borderDash: [5, 5] } }, x: { grid: { display: false } } }
+        }
+    });
+
+    const ctx2 = document.getElementById('pacsChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+            labels: ['Conforme', 'Justificado', 'Não Conforme'],
+            datasets: [{
+                data: [85, 10, 5],
+                backgroundColor: ['#10b981', '#fbbf24', '#ef4444'],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '75%',
+            plugins: { legend: { display: false } }
+        }
+    });
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      
+      if (sidebar.classList.contains('-translate-x-full')) {
+        sidebar.classList.remove('-translate-x-full');
+        overlay.classList.remove('hidden');
+        setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        overlay.classList.add('opacity-0');
+        setTimeout(() => overlay.classList.add('hidden'), 300);
+      }
+    }
+  </script>
+
+</body>
+</html>
